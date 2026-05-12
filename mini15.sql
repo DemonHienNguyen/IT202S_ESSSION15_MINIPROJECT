@@ -1,552 +1,281 @@
-DROP DATABASE IF EXISTS MiniSocialNetwork;
-CREATE DATABASE MiniSocialNetwork;
-USE MiniSocialNetwork;
+DROP DATABASE IF EXISTS `ArmyManagement`;
 
--- 1. USERS
-CREATE TABLE users (
-    user_id 		INT 			PRIMARY KEY 		AUTO_INCREMENT,
-    username 		VARCHAR(50) 	NOT NULL 			UNIQUE,
-    `password` 		VARCHAR(255) 	NOT NULL,
-    email 			VARCHAR(100) 	NOT NULL 			UNIQUE,
-    created_at 		DATETIME 		DEFAULT CURRENT_TIMESTAMP
+CREATE DATABASE `ArmyManagement`;
+USE `ArmyManagement`;
+
+CREATE TABLE `UNITS`(
+	`unit_id`		INT				PRIMARY KEY			AUTO_INCREMENT,
+    `unit_name`		VARCHAR(255)	NOT NULL,
+    `location`		VARCHAR(100)	NOT NULL,
+    `commander_name`VARCHAR(100)	NOT NULL
 );
 
--- 2. POSTS
-CREATE TABLE posts (
-    post_id 		INT 		PRIMARY KEY 		AUTO_INCREMENT,
-    user_id 		INT 		NOT NULL,
-    content 		TEXT 		NOT NULL,
-    like_count 		INT 		DEFAULT 0,
-    comment_count 	INT 		DEFAULT 0,
-    created_at 		DATETIME 	DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT fk_posts_user
-        FOREIGN KEY (user_id)
-        REFERENCES users(user_id)
-        ON DELETE CASCADE
+CREATE TABLE `SOLDIERS`(
+	`soldier_id`	INT				PRIMARY KEY			AUTO_INCREMENT,
+    `full_name`		VARCHAR(255)	NOT NULL,
+    `rank_level`	VARCHAR(100)	NOT NULL,
+    `phone_number`	VARCHAR(15)		UNIQUE,
+    `unit_id`		INT 			NOT NULL,
+    `birth_date`	DATETIME		CHECK (`birth_date` < '2026-05-12'),
+    CONSTRAINT `Fk_Unit_Soldier`
+    FOREIGN KEY (`unit_id`) REFERENCES `UNITS` (`unit_id`)
+    ON DELETE CASCADE
 );
 
-CREATE TABLE comments (
-    comment_id 	INT 		PRIMARY KEY 		AUTO_INCREMENT,
-    post_id 	INT 		NOT NULL,
-    user_id 	INT 		NOT NULL,
-    content 	TEXT 		NOT NULL,
-    created_at 	DATETIME 	DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT fk_comments_post
-        FOREIGN KEY (post_id)
-        REFERENCES posts(post_id)
-        ON DELETE CASCADE,
-
-    CONSTRAINT fk_comments_user
-        FOREIGN KEY (user_id)
-        REFERENCES users(user_id)
-        ON DELETE CASCADE
+CREATE TABLE `MISSIONS`(
+	`mission_id`	INT 			PRIMARY KEY			AUTO_INCREMENT,
+    `mission_name`	VARCHAR(100)	NOT NULL,
+    `start_date`	DATETIME		DEFAULT(CURRENT_DATE()),
+    `budget`		BIGINT			CHECK(`budget` > 0),
+    `status`		VARCHAR(100)	CHECK(`status` IN ('Planned', 'Ongoing', 'Completed'))
 );
 
-
-CREATE TABLE friends (
-    friendship_id 	INT 			PRIMARY KEY 	AUTO_INCREMENT,
-    user_id 		INT 			NOT NULL,
-    friend_id 		INT 			NOT NULL,
-    `status` 		VARCHAR(20)		NOT NULL 		CHECK (status IN ('pending', 'accepted')),
-    created_at 		DATETIME 		DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT fk_friends_user
-        FOREIGN KEY (user_id)
-        REFERENCES users(user_id)
-        ON DELETE CASCADE,
-
-    CONSTRAINT fk_friends_friend
-        FOREIGN KEY (friend_id)
-        REFERENCES users(user_id)
-        ON DELETE CASCADE,
-
-    CONSTRAINT chk_no_self_friend
-        CHECK (user_id <> friend_id)
+CREATE TABLE `ASSIGNMENTS`(
+	`assignment_id`	INT 			PRIMARY KEY 		AUTO_INCREMENT,
+    `soldier_id`	INT 			NOT NULL,
+    `mission_id`	INT 			NOT NULL,
+    `role`			VARCHAR(100)	NOT NULL,
+    `assigned_date`	DATETIME 		DEFAULT (CURRENT_DATE()),
+    
+    CONSTRAINT `Fk_Soldier_Assignment`
+    FOREIGN KEY (`soldier_id`) REFERENCES `SOLDIERS`(`soldier_id`)
+    ON DELETE CASCADE,
+    
+    CONSTRAINT `Fk_Mission_Assignment`
+    FOREIGN KEY (`mission_id`) REFERENCES `MISSIONS`(`mission_id`)
+    ON DELETE CASCADE
 );
 
-CREATE UNIQUE INDEX uq_friend_pair ON friends ( (LEAST(user_id, friend_id)), (GREATEST(user_id, friend_id)) );
-
-
-
-CREATE TABLE likes (
-    like_id 	INT			PRIMARY KEY 		AUTO_INCREMENT,
-    user_id 	INT 		NOT NULL,
-    post_id 	INT 		NOT NULL,
-
-    created_at 	DATETIME	 DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT fk_likes_user
-        FOREIGN KEY (user_id)
-        REFERENCES users(user_id)
-        ON DELETE CASCADE,
-
-    CONSTRAINT fk_likes_post
-        FOREIGN KEY (post_id)
-        REFERENCES posts(post_id)
-        ON DELETE CASCADE,
-    CONSTRAINT uq_user_post_like
-        UNIQUE (user_id, post_id)
+CREATE TABLE `TRAINING_LOG`(
+	`log_id`		INT 			PRIMARY KEY 		AUTO_INCREMENT,
+    `soldier_id`	INT 			NOT NULL,
+    `activity_name`	VARCHAR(100)	NOT NULL,
+    `result_score`	DECIMAL(4,2) 	CHECK(`result_score` BETWEEN 0.00 AND 10.00)	DEFAULT 5.0,
+    `log_date`		DATETIME		NOT NULL,
+    CONSTRAINT `Fk_Soldier_Log`
+    FOREIGN KEY (`soldier_id`) REFERENCES `SOLDIERS` (`soldier_id`)
 );
 
--- THÊM DỮ LIỆU VÀO BẢNG 
-
-INSERT INTO users(username, `password`, email)
+INSERT INTO `UNITS`
 VALUES
-('alice', 'hashed_pw_1', 'alice@gmail.com'),
-('bob', 'hashed_pw_2', 'bob@gmail.com'),
-('charlie', 'hashed_pw_3', 'charlie@gmail.com'),
-('david', 'hashed_pw_4', 'david@gmail.com'),
-('emma', 'hashed_pw_5', 'emma@gmail.com');
+	(1, 'Sư đoàn Bộ binh 1', 'Hà Nội', 'Nguyễn Chí Thanh'),
+	(2, 'Lữ đoàn Đặc công 2', 'Nha Trang', 'Phạm Văn Trà'),
+	(3, 'Trung đoàn Pháo binh 3', 'Đà Nẵng', 'Trần Can'),
+	(4, 'Sư đoàn Không quân 4', 'Biên Hòa', 'Lê Trọng Tấn'),
+	(5, 'Bộ tư lệnh Vùng 5 Hải quân', 'Phú Quốc', 'Nguyễn Văn Hiến');
 
-
--- INSERT POSTS
-INSERT INTO posts(user_id, content)
+INSERT INTO `SOLDIERS`
+VALUES 
+	(101, 'Nguyễn Văn Quyết', 'Thượng úy', '090111222', 1, '1995-05-15'),
+	(102, 'Trần Minh Chiến', 'Trung úy', '090333444', 1, '1998-11-20'),
+	(103, 'Lê Hồng Anh', 'Thiếu tá', '091555666', 2, '1985-02-10'),
+	(104, 'Phạm Đức Thắng', 'Thượng úy', '098777888', 3, '2001-07-25'),
+	(105, 'Hoàng Phi Hổ', 'Binh nhất', '097999000', 5, '2003-12-30');
+INSERT INTO `MISSIONS`
 VALUES
-(1, 'Hôm nay học MySQL khá vui'),
-(2, 'Trigger trong SQL đúng là ác mộng'),
-(3, 'Đi uống trà sữa sau giờ học'),
-(4, 'Fix bug từ sáng tới tối vẫn chưa xong'),
-(5, 'Cuối tuần ngủ một mạch 12 tiếng');
-
-
-
--- INSERT COMMENTS
-INSERT INTO comments(post_id, user_id, content)
+	(501, 'Chiến dịch Xanh', '2024-01-01', 600000000, 'Ongoing'),
+	(502, 'Cứu hộ bão lũ', '2024-05-10', 200000000, 'Completed'),
+	(503, 'Chiến dịch Biên giới', '2024-06-15', 1500000000, 'Planned'),
+	(504, 'Diễn tập thực địa', '2024-03-20', 450000000, 'Completed'),
+	(505, 'Tuần tra biển đảo', '2024-02-15', 800000000, 'Ongoing');
+INSERT INTO `ASSIGNMENTS`
 VALUES
-(1, 2, 'Chuẩn luôn đó'),
-(1, 3, 'MySQL học cuốn thật'),
-(2, 4, 'Trigger làm tôi đau đầu'),
-(3, 5, 'Cho xin địa chỉ quán đi'),
-(5, 1, 'Ngủ vậy mới khỏe chứ');
+	(1, 101, 501, 'Chỉ huy mũi nhọn', '2024-01-01'),
+	(2, 102, 501, 'Trinh sát', '2024-01-01'),
+	(3, 103, 502, 'Đội trưởng cứu hộ', '2024-05-10'),
+	(4, 104, 504, 'Pháo thủ', '2024-03-20'),
+	(5, 105, 505, 'Tuần tra viên', '2024-02-15');
+INSERT INTO `TRAINING_LOG`
+VALUES 
+	(1, 101, 'Bắn súng AK47', 9.5, '2024-01-10'),
+	(2, 102, 'Chạy vũ trang 10km', 4.5, '2023-12-15'),
+	(3, 103, 'Chiến thuật đặc công', 8.0, '2024-02-20'),
+	(4, 104, 'Kỹ thuật pháo binh', 2.5, '2023-11-05'),
+	(5, 105, 'Bơi sinh tồn', 7.0, '2024-03-01');
+    
 
+-- 1. Tăng budget (ngân sách) thêm 15% cho các nhiệm vụ có trạng thái Ongoing và có ngân sách dưới 500,000,000.
+UPDATE `missions`
+SET `budget` = `budget` * 1.15
+WHERE `status` = 'Ongoing';
 
--- INSERT FRIENDS
-INSERT INTO friends(user_id, friend_id, `status`)
-VALUES
-(1, 2, 'accepted'),
-(1, 3, 'pending'),
-(2, 4, 'accepted'),
-(3, 5, 'pending'),
-(4, 5, 'accepted');
+-- 2. Xóa các nhật ký huấn luyện (training_log) có điểm result_score dưới 3.0 và ghi nhận trước năm 2024.
+DELETE FROM `training_log`
+WHERE `result_score` < 3.0 AND `log_date` < '2024-01-01';
 
-INSERT INTO likes(user_id, post_id)
-VALUES
-(1, 2),
-(2, 1),
-(3, 1),
-(4, 3),
-(5, 4);
+-- 3. Liệt kê full_name, rank_level và unit_id của các quân nhân có cấp bậc là "Thượng úy" hoặc thuộc đơn vị có ID là 1.
+SELECT S.`full_name`, S. `rank_level`, U.`unit_id`
+FROM `soldiers` S 
+INNER JOIN `units` U  ON U.`unit_id` = S. `unit_id`
+WHERE S. `rank_level` = 'Thượng úy' OR U.`unit_id` = 1;
+-- 4. Liệt kê các nhiệm vụ có ngân sách từ 100tr đến 500tr và tên nhiệm vụ bắt đầu bằng chữ "Chiến dịch".
+SELECT `mission_id`, `mission_name`, `start_date`, `budget`
+FROM `missions`
+WHERE (`budget` BETWEEN 100000000 AND 500000000) AND (`mission_name` LIKE 'Chiến%');
 
---  F01: Đăng ký thành viên
+-- 5. Hiển thị danh sách quân nhân sắp xếp theo ngày sinh tăng dần, chỉ lấy 3 người ở trang thứ 2 (sử dụng LIMIT, OFFSET).
+SELECT `soldier_id`, `full_name`, `rank_level`
+FROM `soldiers`
+ORDER BY `birth_date` ASC
+LIMIT 3
+OFFSET 3;
+
+-- 6. Hiển thị danh sách gồm: Họ tên quân nhân, Tên đơn vị, Tên nhiệm vụ và Vai trò của quân nhân đó trong nhiệm vụ.
+SELECT S. `full_name`, U.`unit_name`, M.`mission_name`, A.`role`
+FROM `soldiers` S
+INNER JOIN `units` U ON U .`unit_id` = S.`unit_id`
+INNER JOIN `assignments` A ON A. `soldier_id` = S.`soldier_id`
+INNER JOIN `missions` M ON M.`mission_id` = A.`mission_id`;
+
+-- 7. Thống kê tổng ngân sách các nhiệm vụ Completed theo từng đơn vị (hiển thị Tên đơn vị và Tổng ngân sách), chỉ lấy đơn vị có tổng trên 1 tỷ.
+SELECT  U. `unit_name`, SUM(M.`budget`) AS `Tổng Ngân sách`
+FROM `units` U
+LEFT JOIN `soldiers` S ON S.`unit_id` = U.`unit_id`
+LEFT JOIN `assignments` A ON A. `soldier_id` = S. `soldier_id`
+LEFT JOIN `missions` M ON M .`mission_id` = A .`mission_id`
+GROUP BY U. `unit_name`
+HAVING SUM(M.`budget`) > 1000000000;
+-- 8. Tìm quân nhân có điểm trung bình huấn luyện (result_score) cao nhất trong toàn quân.
+SELECT S. `soldier_id`, S.`full_name`, TL. `result_score`
+FROM `training_log` TL
+INNER JOIN `soldiers` S ON S.`soldier_id` = TL.`soldier_id`
+WHERE TL. `result_score` =  (SELECT MAX(`result_score`) FROM `training_log`);
+
+-- 9. Tạo Index trên bảng SOLDIERS cho cột full_name và rank_level để tối ưu tìm kiếm.
+CREATE INDEX idc_FullName_RankLevel ON `soldiers` (`full_name`, `rank_level`);
+-- 10. Tạo một View tên vw_UnitSummary hiển thị: Tên đơn vị, Số lượng quân nhân thuộc đơn vị đó, và Số nhiệm vụ đơn vị đó đang tham gia.
+CREATE OR REPLACE VIEW `vw_UnitSummary` AS
+SELECT
+	U. `unit_name`, 
+    COUNT(S.`soldier_id`) 	AS `Tổng số lượng quân nhân`,
+    COUNT(A.`soldier_id`) 	AS `Sô lượng nhiệm vụ đó tham gia`
+FROM `soldiers` S
+LEFT JOIN `units` U ON U. `unit_id` = S. `unit_id`
+LEFT JOIN `assignments` A ON A. `soldier_id` = S. `soldier_id`
+GROUP BY U. `unit_name`;
+
+SELECT * FROM `vw_UnitSummary`;
+
+-- 11. Viết Trigger: Khi một nhiệm vụ được cập nhật sang trạng thái Completed, tự động ghi vào training_log một bản ghi cho tất cả quân nhân tham gia nhiệm vụ đó với nội dung "Mission Accomplished".
 DELIMITER //
-CREATE PROCEDURE Create_New_Account(
-	IN p_new_name VARCHAR(100),
-    IN p_new_Email VARCHAR(100),
-    IN p_password	 VARCHAR(255)
-)
-BEGIN
-	-- CHECK CÓ EMAIL TỒN TẠI 
-    IF EXISTS (SELECT 1 FROM users WHERE email = p_new_Email) THEN
-		SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Lỗi: Có người sử dụng Email này !';
-	ELSE
-		INSERT INTO users(username, `password`, email)
-        VALUES
-			(p_new_name, SHA2(p_password, 256), p_new_Email);
+CREATE TRIGGER Update_And_Insert_Tranning_Logs
+	AFTER UPDATE
+	ON missions
+	FOR EACH ROW
+BEGIN 
+	DECLARE `p_Mission_id` INT;
+    DECLARE `p_Soldier_id` INT;
+    
+	IF NEW.`status` = 'Completed' AND OLD .`status` <> 'Completed' THEN
+    SET `p_Mission_id` = NEW.`mission_id`;
+    
+--     SELECT `soldier_id` INTO `p_Soldier_id`
+--     FROM `assignments`
+--     WHERE `mission_id` = `p_Mission_id`;
+    
+    INSERT INTO `training_log` (`soldier_id`, `activity_name`, `log_date`)
+    SELECT 
+		`soldier_id`, 
+        'Mission Accomplished',
+        NOW()
+	FROM `assignments`
+    WHERE `mission_id` = `p_Mission_id`;
 	END IF;
+    
 END //
 DELIMITER ;
 
-CALL Create_New_Account('gAY', 'sIKIBIDI@GMAIL.COM', 'HienBiBuonNgu');
-CALL Create_New_Account('gAY', 'alice@gmail.com', 'HienBiBuonNgu');
+DROP TRIGGER IF EXISTS Update_And_Insert_Tranning_Logs;
 
-SELECT LENGTH(`password`) 
-FROM `users`
-WHERE `user_id` = LAST_INSERT_ID();
+UPDATE `missions`
+SET `status` = 'Completed'
+WHERE `mission_id` = 501;
 
---  F02: Đăng bài viết lên
+-- 12. Viết Trigger: Khi thêm mới một quân nhân, nếu rank_level để trống, hãy mặc định gán là "Binh nhì".
 DELIMITER //
-CREATE PROCEDURE Insert_New_Post(
-	IN p_User_id 	INT,
-    IN p_Content	TEXT
-)
-BEGIN
-	-- KIỂM TRA CÓ NGƯỜI DÙNG THẬT HAY KHÔNG
-    IF NOT EXISTS (SELECT 1 FROM users WHERE user_id = p_User_id) THEN
-		SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Lỗi: Người dùng không tồn tại !';
-	-- KIỂM TRA NỘI DUNG TRỐNG
-    ELSEIF TRIM(p_Content) = '' THEN
-		SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Lỗi:Nội dung bài viết không được để trống!';
-	ELSE
-		INSERT INTO posts (user_id, content)
-        VALUES
-			(p_User_id, p_Content);
-	END IF;
-END //
-DELIMITER ;
--- TRƯỜNG HỢP THÊM ĐƯỢC
-CALL Insert_New_Post(1, "Hôm nay nghỉ học ;;-; ");
-
--- TRƯỜNG HỢP LỖI USERS
-CALL Insert_New_Post(10, "Hôm nay nghỉ học ;;-; ");
--- TRƯỜNG HỢP LỖI CONTENT
-CALL Insert_New_Post(1, "      ");
-
-
--- F03: Thích/Hủy thích bài viết
--- SAU KHI THÊM
-DELIMITER //
-CREATE TRIGGER Auto_Up_Like
-AFTER INSERT 
-ON likes
+CREATE TRIGGER Check_RankSoldier
+BEFORE INSERT
+ON soldiers
 FOR EACH ROW
 BEGIN 
-	UPDATE posts
-    SET like_count = like_count + 1
-    WHERE post_id = NEW.post_id;
+	IF TRIM(NEW.rank_level) = '' OR NEW.rank_level IS NULL THEN 
+		SET NEW.rank_level = 'Binh nhì';
+	END IF;
 END //
 DELIMITER ;
 
--- SAU KHI XÓA
+INSERT INTO `soldiers` (`full_name`, `rank_level`, `phone_number`, `unit_id`, `birth_date`)
+VALUES
+	("Sikibidi", " ", "0967777777", 1, "2007-07-04");
+    
+-- 13. Viết SP nhận vào soldier_id. Nếu quân nhân đó có điểm huấn luyện trung bình > 8.0 thì trả về "Excellent", từ 5.0 - 8.0 trả về "Good", dưới 5.0 trả về "Need Training".
 DELIMITER //
-CREATE TRIGGER Auto_Down_Like
-AFTER DELETE
-ON likes
-FOR EACH ROW
+CREATE PROCEDURE ac_Soldier_Score (
+	IN `p_Soldier_id` 	INT,
+    OUT `p_message`		VARCHAR(255)
+)
+
 BEGIN
-	UPDATE posts
-    SET like_count = like_count - 1
-    WHERE post_id = OLD.post_id;
+	DECLARE `v_score_Soldier` DECIMAL(4, 2);
+    
+    SELECT `result_score` INTO `v_score_Soldier`
+    FROM `training_log`
+    WHERE `soldier_id` = `p_Soldier_id`;
+    
+		IF `v_score_Soldier` < 8 THEN 
+			SET `p_message` = 'Excellent';
+		ELSEIF `v_score_Soldier` >= 5 THEN
+			SET `p_message` = 'Good';
+		ELSE 
+			SET `p_message` = 'Need Training';
+		END IF;
 END //
 DELIMITER ;
 
-INSERT INTO likes (user_id, post_id)
-VALUES
-	(3, 2);
-    
-DELETE FROM likes
-WHERE user_id = 3 AND post_id = 2;
+DROP PROCEDURE IF EXISTS ac_Soldier_Score ;
+CALL ac_Soldier_Score(101, @Msg);
+SELECT @Msg;
 
--- F04: Gửi lời mời kết bạn
-DELIMITER //
-CREATE TRIGGER trg_Before_Insert_Friend
-BEFORE INSERT 
-ON friends
-FOR EACH ROW
-BEGIN
-	-- KHÔNG CHO TỰ KẾT BẠN
-    IF NEW.user_id = NEW.friend_id THEN
-		SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Lỗi: Không thể kết bạn với chính mình';
-	END IF;
-    
-    -- KIỂM TRA USER TỒN TẠI
-    IF NOT EXISTS (
-		SELECT 1
-        FROM users
-        WHERE user_id = NEW.user_id
-    ) THEN 
-		SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Lỗi: User gửi không tồn tại';
-	END IF;
-    
-    -- KIỂM TRA USER NHẬN TỒN TẠI
-    IF NOT EXISTS (
-		SELECT 1
-        FROM users
-        WHERE user_id = NEW.friend_id
-    ) THEN 
-		SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Lỗi: User nhận không tồn tại';
-	END IF;
-
-END //
-DELIMITER ;
-
--- CÓ KẾT BẠN NHƯ NHAU
-INSERT INTO friends(user_id, friend_id,`status`)
-VALUES
-	(2, 1, 'pending');
--- CÓ KẾT BẠN MỚI
-INSERT INTO friends(user_id, friend_id,`status`)
-VALUES
-	(1, 1, 'pending');
-    
--- F05: Chấp nhận hoặc Hủy kết bạn
+-- 14. Viết SP thực hiện việc điều chuyển quân nhân sang đơn vị mới:
+--   1. Bước 1: Cập nhật unit_id mới cho quân nhân.
+--   2. Bước 2: Ghi log vào bảng training_log về việc điều chuyển đơn vị.
+--   3. Sử dụng Transaction để đảm bảo nếu một bước lỗi, toàn bộ quá trình sẽ Rollback
 
 DELIMITER //
-CREATE PROCEDURE sp_RespondFriendRequest(
-	IN p_friendship_id		INT,
-	IN p_action				VARCHAR(20),
-    OUT p_message			VARCHAR(100)
+CREATE PROCEDURE Update_Log_And_Transaction(
+	IN `p_unit_id` 		INT,
+    IN `p_Soldier_id` 	INT
 )
 BEGIN 
-	-- NẾU KHÔNG CÓ NGƯỜI KẾT BẠN
-    DECLARE p_status VARCHAR(100);
+	DECLARE `p_Name_Soldier` VARCHAR(255);
     
-		SELECT `status` INTO p_status
-        FROM friends
-        WHERE friendship_id = p_friendship_id;
-        
-        IF p_status = 'accepted' THEN
-			SIGNAL SQLSTATE '45000'
-			SET MESSAGE_TEXT = 'Lỗi: bạn đã kết bạn với người này';
-        END IF;
-        
-		IF p_action = 'accepted' THEN
-			UPDATE friends SET `status` = 'accepted' 
-            WHERE friendship_id = p_friendship_id;
-            SET p_message = 'Kết bạn thành công !';
-		ELSEIF p_action = 'reject' THEN
-			DELETE FROM friends
-            WHERE friendship_id = p_friendship_id;
-            SET p_message = 'Đã từ chối và Xóa lời mời kết bạn';
-		ELSE
-			SET p_message = 'Lỗi: Hành động không hợp lệ';
-	END IF;
-END //
-DELIMITER ;
-
-DROP PROCEDURE IF EXISTS sp_RespondFriendRequest;
-
-CALL sp_RespondFriendRequest(1, 'accepted', @msg);
-SELECT @msg;
-
-CALL sp_RespondFriendRequest(2, 'accepted', @msg);
-SELECT @msg;
-
-
--- F06: Xem thông tin người dùng
-CREATE OR REPLACE VIEW view_User_Profile AS
-SELECT
-	U.user_id,
-    U.username,
-    U.email,
-    U.created_at AS Member_since,
-    (SELECT COUNT(*) FROM posts P WHERE P.user_id = U.user_id) AS Total_Posts,
-    (SELECT COUNT(*) FROM friends F 
-    WHERE (F.user_id = U.user_id OR F.friend_id = U.user_id) AND (F.`status` = 'accepted')) AS total_Friends
-
-FROM users U;
-
-SELECT * FROM view_User_Profile;
-
--- F07: Xem bài viết theo từ khóa
-
-ALTER TABLE posts 
-ADD FULLTEXT (content);
-
-DELIMITER //
-CREATE PROCEDURE sp_Search_Post_By_Keyword(
-	IN keyword VARCHAR(255)
-)
-BEGIN
-	SELECT
-		P.post_id,
-        U.username AS Author,
-        P.content,
-        P.like_count,
-        P.comment_count,
-        P.created_at
-	FROM posts P
-    JOIN users U ON U.user_id = P.user_id
-    WHERE MATCH(P.content) AGAINST(keyword IN NATURAL LANGUAGE MODE)
-    ORDER BY P.created_at DESC;
-END //
-DELIMITER ;
-
--- F08: Thống kê số lượng bài viết, tổng lượt thích, tổng bình luận của một user
-CREATE OR REPLACE VIEW view_user_activity AS
-SELECT
-	U.user_id,
-    U.username,
-    COUNT(DISTINCT P.post_id)   AS Total_Post,
-    SUM(P.like_count)		    AS total_like,
-    SUM(P.comment_count)		AS Total_Comment
-FROM users U
-LEFT JOIN posts P ON P .user_id = U.user_id
-GROUP BY U.user_id, U.username;
-
--- XEM BÁO CÁO
-DELIMITER //
-CREATE PROCEDURE sp_user_activity (
-	IN p_user_id	INT
-)
-BEGIN 
-	SELECT * 
-    FROM view_user_activity
-    WHERE user_id = p_user_id;
-END //
-DELIMITER ;
-
-CALL sp_user_activity(1);
-
--- F09: Gợi ý kết bạn
-DELIMITER //
-CREATE PROCEDURE sp_Suggest_Friends(
-	IN p_user_id	INT
-)
-BEGIN
-	WITH accepted_friend AS(
-	-- LẤY DANH SÁNH BẠN HIỆN TẠI CỦA USER ĐÓ
-    SELECT
-		CASE
-			WHEN user_id = p_user_id THEN friend_id
-            ELSE user_id
-		END  AS friend_user_id
-	FROM friends
-    WHERE (user_id = p_user_id OR friend_id = p_user_id) AND (`status` = 'accepted')
-    ),
-mutual_friends AS (
-	-- LẤY BẠN CỦA BẠN BÈ
-    SELECT
-		CASE
-			WHEN F.user_id = AF.friend_user_id
-				THEN F.friend_id
-			ELSE F.user_id
-		END AS suggested_user
-	FROM friends F
-    JOIN accepted_friend AF
-    ON (F. user_id = AF.friend_user_id OR F.friend_id = AF.friend_user_id)
-    WHERE F.`status` = 'accepted'
-)
-	-- HIỂN THỊ GỢI Ý
-    SELECT DISTINCT
-		U.user_id,
-		U.username,
-        U.email
-	FROM mutual_friends MF
-    JOIN users U ON U. user_id = MF.suggested_user
-    WHERE 
-		U.user_id <> p_user_id
-    -- KHÔNG GỢI TS NGƯỜI ĐÃ LÀ BẠN
-    AND U.user_id NOT IN (
-		SELECT friend_user_id
-        FROM accepted_friend);
-END //
-DELIMITER ;
-
-DROP PROCEDURE IF EXISTS sp_Suggest_Friends;
-
-CALL sp_Suggest_Friends(3);
-
-
--- cách 2:
-DELIMITER //
-
-CREATE PROCEDURE suggest_friend(
-    IN p_user_id INT
-)
-BEGIN
-
-WITH my_friends AS (
-    -- Danh sách bạn hiện tại
-    SELECT friend_id AS fid
-    FROM friends
-    WHERE user_id = p_user_id
-      AND status = 'accepted'
-
-    UNION
-
-    SELECT user_id AS fid
-    FROM friends
-    WHERE friend_id = p_user_id
-      AND status = 'accepted'
-),
-
-suggested AS (
-
-    -- Bạn của bạn
-    SELECT f2.friend_id AS suggested_id
-    FROM my_friends mf
-    JOIN friends f2
-        ON f2.user_id = mf.fid
-       AND f2.status = 'accepted'
-    WHERE f2.friend_id <> p_user_id
-
-    UNION ALL
-
-    SELECT f2.user_id AS suggested_id
-    FROM my_friends mf
-    JOIN friends f2
-        ON f2.friend_id = mf.fid
-       AND f2.status = 'accepted'
-    WHERE f2.user_id <> p_user_id
-)
-SELECT
-    u.user_id,
-    u.username,
-    COUNT(*) AS mutual_friends
-
-FROM suggested s
-JOIN users u
-    ON u.user_id = s.suggested_id
-
--- Loại người đã là bạn
-WHERE s.suggested_id NOT IN (
-    SELECT fid
-    FROM my_friends
-)
-GROUP BY u.user_id, u.username
-ORDER BY mutual_friends DESC;
-END //
-DELIMITER ;
-
-CALL suggest_friend(2);
-
--- F10:
-DELETE FROM posts
-WHERE post_id = 1;
-
--- F11: Quản lý xóa tài khoản
-
-SET SQL_SAFE_UPDATES = 0;
-
-DELIMITER //
-CREATE PROCEDURE Admin_Delete_User(
-    IN p_user_id INT
-)
-BEGIN
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
-        ROLLBACK;
-    END;
-    START TRANSACTION;
-    -- kiểm tra user tồn tại
-    IF NOT EXISTS (
-        SELECT 1
-        FROM users
-        WHERE user_id = p_user_id
-    ) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Lỗi: Người dùng không tồn tại';
-    ELSE
-        -- Xóa likes do user tạo
-        DELETE FROM likes
-        WHERE user_id = p_user_id;
-        -- Xóa comments do user tạo
-        DELETE FROM comments
-        WHERE user_id = p_user_id;
-        -- Xóa quan hệ bạn bè
-        DELETE FROM friends
-        WHERE user_id = p_user_id
-           OR friend_id = p_user_id;
-        -- Xóa bài viết
-        -- comments + likes của post sẽ tự cascade
-        DELETE FROM posts
-        WHERE user_id = p_user_id;
-        -- xóa user
-        DELETE FROM users
-        WHERE user_id = p_user_id;
-        COMMIT;
-    END IF;
+		ROLLBACK;
+        RESIGNAL;
+	END;
+    
+        SELECT `full_name` INTO `p_Name_Soldier`
+        FROM `soldiers` 
+        WHERE `soldier_id` = `p_Soldier_id`;
+        
+        IF `p_Name_Soldier` IS NULL THEN 
+			SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Lỗi: Không tìm thấy Người lính cần chuyển';
+        END IF;
+        
+        START TRANSACTION;
+		UPDATE `soldiers`
+        SET `unit_id` = `p_unit_id`
+        WHERE `soldier_id` = `p_Soldier_id`;
+        
+		INSERT INTO `training_log` (`soldier_id`, `activity_name`, `log_date`)
+        VALUES
+			(`p_Soldier_id`, CONCAT(`p_Name_Soldier`, " Mã Số: ( ", `p_Soldier_id`, " )",  " Đã chuyển vào đội ", `p_unit_id`), NOW());
+		COMMIT;
 END //
-DELIMITER ; 
+DELIMITER ;
 
+DROP PROCEDURE IF EXISTS Update_Log_And_Transaction;
 
-DROP PROCEDURE IF EXISTS Admin_Delete_User;
-CALL Admin_Delete_User(1);
+CALL Update_Log_And_Transaction(3, 101);
